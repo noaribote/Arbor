@@ -8,7 +8,7 @@
     <link rel="icon" type="image/png" sizes="500x500" href="/public/arbor-500.png">
     <link rel="icon" href="/public/favicon.ico" sizes="any">
     <link rel="apple-touch-icon" href="/public/arbor-50.png">
-    <title>Arbor — arbre interactif</title>
+    <title>Arbor - arbre interactif</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
