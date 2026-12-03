@@ -7,6 +7,7 @@ let selectedNodeId = null;
 let saveTimer;
 let appearanceSaveTimer;
 let toastTimer;
+let dialogResolver;
 
 const canvasRegion = document.querySelector('.canvas-region');
 const canvas = document.querySelector('#canvas');
@@ -48,7 +49,9 @@ function countNodes() {
 function renderTree() {
     treeLayer.replaceChildren();
     connectors.replaceChildren();
-    treeLayer.append(createNodeGroup(currentTree.root, '1', true));
+    if (currentTree.root.children.length > 0) {
+        treeLayer.append(createNodeGroup(currentTree.root, '1', true));
+    }
 
     const total = countNodes();
     const label = `${total} élément${total > 1 ? 's' : ''}`;
@@ -282,6 +285,30 @@ function showToast(message) {
     toastTimer = setTimeout(() => toast.classList.remove('show'), 2100);
 }
 
+function showDialog({ title, message, value = '', label = '', confirm = 'Valider', danger = false }) {
+    const backdrop = document.querySelector('#dialog-backdrop');
+    const inputWrap = document.querySelector('#dialog-field-wrap');
+    const input = document.querySelector('#dialog-input');
+    document.querySelector('#dialog-title').textContent = title;
+    document.querySelector('#dialog-message').textContent = message;
+    document.querySelector('#dialog-confirm').textContent = confirm;
+    document.querySelector('#dialog-confirm').classList.toggle('danger-button', danger);
+    document.querySelector('#dialog-label').textContent = label;
+    inputWrap.hidden = !label;
+    input.value = value;
+    backdrop.hidden = false;
+    if (label) { input.focus(); input.select(); }
+    else document.querySelector('#dialog-confirm').focus();
+    return new Promise(resolve => { dialogResolver = resolve; });
+}
+
+function closeDialog(result) {
+    document.querySelector('#dialog-backdrop').hidden = true;
+    const resolve = dialogResolver;
+    dialogResolver = null;
+    resolve?.(result);
+}
+
 function editText(input) {
     if (!input) {
         return;
@@ -315,29 +342,25 @@ function addChild(parentId) {
 
 function editHours(nodeId) {
     const node = findNode(currentTree.root, nodeId);
-    const hours = prompt('Durée estimée (exemple : 5h30)', node.hours || '');
-
-    if (hours === null) {
-        return;
-    }
-
-    node.hours = hours.trim();
-    renderTree();
-    saveTree();
+    showDialog({ title: 'Durée estimée', message: 'Indiquez le temps prévu pour cette branche.', value: node.hours || '', label: 'Durée (exemple : 5h30)', confirm: 'Enregistrer' }).then(hours => {
+        if (hours === null) return;
+        node.hours = hours.trim();
+        renderTree();
+        saveTree();
+    });
 }
 
 function deleteNode(nodeId) {
-    const parent = findParent(currentTree.root, nodeId);
-
-    if (!parent) {
-        return;
-    }
-
-    parent.children = parent.children.filter(child => child.id !== nodeId);
-    selectedNodeId = null;
-    renderTree();
-    saveTree();
-    showToast('Branche supprimée');
+    showDialog({ title: 'Supprimer cette branche ?', message: 'Cette branche et toutes ses sous-branches seront supprimées.', confirm: 'Supprimer', danger: true }).then(confirmed => {
+        if (!confirmed) return;
+        const parent = findParent(currentTree.root, nodeId);
+        if (!parent) return;
+        parent.children = parent.children.filter(child => child.id !== nodeId);
+        selectedNodeId = null;
+        renderTree();
+        saveTree();
+        showToast('Branche supprimée');
+    });
 }
 
 function updateTreeList() {
@@ -363,12 +386,14 @@ async function createTree() {
 
         currentTree = await response.json();
         data.trees.push({ id: currentTree.id, title: currentTree.title });
+        currentTree.root.children = [];
         selectedNodeId = null;
         titleInput.value = currentTree.title;
         document.querySelector('#breadcrumb-title').textContent = currentTree.title;
         applySettings(globalAppearance);
         updateTreeList();
         renderTree();
+        saveTree();
         showToast('Nouveau tableau créé');
     } catch (error) {
         showToast(error.message);
@@ -505,7 +530,7 @@ document.querySelector('#menu-settings').addEventListener('click', () => {
     settingsPanel.classList.add('open');
     settingsPanel.setAttribute('aria-hidden', 'false');
 });
-document.querySelector('#empty-add').addEventListener('click', () => addChild(currentTree.root.id));
+document.querySelector('#empty-add').addEventListener('click', createTree);
 document.querySelector('#edit-title').addEventListener('click', () => titleInput.select());
 
 titleInput.addEventListener('input', () => {
@@ -541,6 +566,7 @@ document.addEventListener('keydown', event => {
     }
 
     if (event.key === 'Escape') {
+        if (!document.querySelector('#dialog-backdrop').hidden) closeDialog(null);
         settingsPanel.classList.remove('open');
         settingsPanel.setAttribute('aria-hidden', 'true');
     }
@@ -574,6 +600,18 @@ document.querySelector('#custom-border').addEventListener('input', event => {
     globalAppearance.customBorder = event.target.value;
     applySettings(globalAppearance);
     saveAppearance();
+});
+
+document.querySelector('#dialog-confirm').addEventListener('click', () => {
+    const inputWrap = document.querySelector('#dialog-field-wrap');
+    closeDialog(inputWrap.hidden ? true : document.querySelector('#dialog-input').value);
+});
+document.querySelector('#dialog-cancel').addEventListener('click', () => closeDialog(null));
+document.querySelector('#dialog-backdrop').addEventListener('click', event => {
+    if (event.target.id === 'dialog-backdrop') closeDialog(null);
+});
+document.querySelector('#dialog-input').addEventListener('keydown', event => {
+    if (event.key === 'Enter') closeDialog(event.target.value);
 });
 
 document.querySelector('#tree-list').addEventListener('click', event => {

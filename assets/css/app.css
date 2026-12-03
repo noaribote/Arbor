@@ -110,9 +110,7 @@ button {
 }
 
 .topbar-center {
-    position:absolute;
-    left:50%;
-    transform:translateX(-50%)
+    margin-left:auto
 }
 
 .save-indicator {
@@ -223,6 +221,26 @@ button {
     color:#768880;
     font-size:12px;
     margin:2px 0
+}
+
+.tree-list {
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+    overflow-x:hidden;
+    scrollbar-width:thin;
+    scrollbar-color:var(--border) transparent
+}
+
+.tree-list-item {
+    min-width:0
+}
+
+.tree-list-title {
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap
 }
 
 .nav-item.active {
@@ -400,7 +418,9 @@ button {
 .title-wrap {
     display:flex;
     align-items:center;
-    gap:8px
+    gap:8px;
+    min-width:0;
+    max-width:min(620px,60vw)
 }
 
 .board-title {
@@ -414,6 +434,9 @@ button {
     padding:1px 5px;
     margin-left:-5px;
     width:min(540px,50vw);
+    max-width:100%;
+    min-width:0;
+    text-overflow:ellipsis;
     background:transparent;
     outline:none
 }
@@ -641,9 +664,11 @@ button {
 }
 
 .node-number {
-    width:31px;
+    width:auto;
+    min-width:31px;
+    max-width:110px;
     height:26px;
-    flex:0 0 31px;
+    flex:0 1 auto;
     margin:0 9px;
     border-radius:6px;
     background:#ecf4f0;
@@ -651,6 +676,10 @@ button {
     font-family:var(--display);
     font-size:9px;
     font-weight:700;
+    padding:0 5px;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
     display:grid;
     place-items:center
 }
@@ -713,10 +742,16 @@ button {
 }
 
 .root-node .node-number {
-    width:30px;
+    width:auto;
+    min-width:30px;
+    max-width:110px;
     height:30px;
-    flex-basis:30px;
+    flex:0 1 auto;
     margin:0 11px 0 0;
+    padding:0 5px;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
     background:#ffffff20;
     color:#fff
 }
@@ -1198,6 +1233,54 @@ button {
     margin:9px 0 20px
 }
 
+.app-dialog {
+    text-align:left;
+    padding:25px 24px 20px
+}
+
+.app-dialog .share-icon {
+    margin:0 0 14px
+}
+
+.dialog-field {
+    display:grid;
+    gap:6px;
+    margin:0 0 18px;
+    color:var(--muted);
+    font-size:11px
+}
+
+.dialog-field input {
+    width:100%;
+    height:38px;
+    border:1px solid var(--border);
+    border-radius:7px;
+    padding:0 10px;
+    color:var(--text);
+    background:var(--surface);
+    outline:none
+}
+
+.dialog-field input:focus {
+    border-color:var(--accent);
+    box-shadow:0 0 0 2px var(--accent-soft)
+}
+
+.dialog-actions {
+    display:flex;
+    justify-content:flex-end;
+    gap:8px
+}
+
+.dialog-actions .secondary-button,.dialog-actions .primary-button {
+    height:36px
+}
+
+.danger-button {
+    background:#a83f37;
+    border-color:#a83f37
+}
+
 .modal-ok {
     width:100%
 }
@@ -1260,18 +1343,44 @@ html[data-theme="vintage"] .brand-mark svg circle {
 }
 
 html[data-theme="custom"] {
-    --accent:#398a70;
-    --accent-dark:#285d4b;
-    --accent-soft:#eaf5f0;
+    --accent:color-mix(in srgb,var(--custom-border,#53a18d) 78%,var(--text) 22%);
+    --accent-dark:color-mix(in srgb,var(--custom-border,#53a18d) 72%,#14251f 28%);
+    --accent-soft:color-mix(in srgb,var(--custom-border,#53a18d) 16%,var(--bg) 84%);
     --border:var(--custom-border,#53a18d);
     --bg:var(--custom-bg,#f4f8f6);
-    --node:#fff;
-    --surface:#fff
+    --surface:color-mix(in srgb,var(--bg) 84%,white 16%);
+    --surface-2:color-mix(in srgb,var(--bg) 72%,var(--custom-border,#53a18d) 28%);
+    --line:color-mix(in srgb,var(--custom-border,#53a18d) 24%,var(--bg) 76%);
+    --node:color-mix(in srgb,var(--bg) 72%,white 28%);
+    --node-root:color-mix(in srgb,var(--custom-border,#53a18d) 82%,var(--text) 18%);
+    --shadow:0 2px 8px color-mix(in srgb,var(--custom-border,#53a18d) 10%,transparent)
 }
 
 html[data-theme="custom"] .canvas-region {
     background-color:var(--bg);
     background-image:radial-gradient(color-mix(in srgb,var(--border) 40%,transparent) .75px,transparent .75px)
+}
+
+html[data-theme="custom"] .sidebar,html[data-theme="custom"] .page-heading,html[data-theme="custom"] .board-toolbar,html[data-theme="custom"] .board-footer,html[data-theme="custom"] .topbar {
+    background:var(--surface)
+}
+
+html[data-theme="custom"] .nav-item.active,html[data-theme="custom"] .storage-card,html[data-theme="custom"] .panel-tip {
+    background:var(--accent-soft);
+    border-color:var(--line)
+}
+
+html[data-theme="custom"] .brand-mark,html[data-theme="custom"] .node-number {
+    background:var(--accent-soft)
+}
+
+html[data-theme="custom"] .brand-mark svg,html[data-theme="custom"] .brand-name span {
+    stroke:var(--accent-dark);
+    color:var(--accent)
+}
+
+html[data-theme="custom"] .brand-mark svg circle {
+    fill:var(--accent)
 }
 
 @media(max-width:850px) {

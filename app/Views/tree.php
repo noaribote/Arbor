@@ -4,6 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f4f8f6">
+    <link rel="icon" type="image/png" sizes="50x50" href="/public/arbor-50.png">
+    <link rel="icon" type="image/png" sizes="500x500" href="/public/arbor-500.png">
+    <link rel="icon" href="/public/favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="/public/arbor-50.png">
     <title>Arbor — arbre interactif</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +17,7 @@
 <body>
 <div class="app-shell">
     <header class="topbar">
-        <a class="brand" href="#" aria-label="Arbor accueil">
+        <div class="brand" aria-label="Arbor">
             <span class="brand-mark">
                 <svg viewBox="0 0 32 32" aria-hidden="true">
                     <path d="M16 27V14m0 7-7-7m7 3 7-8M16 15 13 7"/>
@@ -23,7 +27,7 @@
                 </svg>
             </span>
             <span class="brand-name">arbor<span>.</span></span>
-        </a>
+        </div>
 
         <div class="topbar-center">
             <span class="save-indicator">
@@ -125,7 +129,7 @@
                     <span>✦</span>
                     <strong>Tout commence par une idée.</strong>
                     <p>Ajoutez une branche pour faire pousser votre arbre.</p>
-                    <button class="primary-button" id="empty-add">＋ Ajouter une branche</button>
+                    <button class="primary-button" id="empty-add">＋ Créer un arbre</button>
                 </div>
             </div>
 
@@ -166,6 +170,21 @@
     </main>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="modal-backdrop" id="dialog-backdrop" hidden>
+        <section class="modal-card app-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+            <div class="share-icon" id="dialog-icon">✦</div>
+            <h2 id="dialog-title"></h2>
+            <p id="dialog-message"></p>
+            <label class="dialog-field" id="dialog-field-wrap" hidden>
+                <span id="dialog-label"></span>
+                <input id="dialog-input" type="text">
+            </label>
+            <div class="dialog-actions">
+                <button class="secondary-button" id="dialog-cancel">Annuler</button>
+                <button class="primary-button" id="dialog-confirm">Valider</button>
+            </div>
+        </section>
+    </div>
 </div>
 
 <script>window.INITIAL_DATA = <?= $json ?>;</script>
