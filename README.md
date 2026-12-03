@@ -9,7 +9,7 @@
 ![Interface](https://img.shields.io/badge/interface-responsive-278B73)
 ![Licence](https://img.shields.io/badge/licence-MIT-green)
 
-![capture](public/image.png)
+![capture](image.png)
 
 </div>
 
