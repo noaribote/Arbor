@@ -2,14 +2,14 @@
 
 # 🌳 Arbor
 
-**Application web locale pour construire, modifier et organiser des arbres interactifs.**
+**Application web pour organiser des idées en arbres interactifs (Optimisé pour PBS & WBS).**
 
 ![PHP](https://img.shields.io/badge/PHP-8.1%2B-777BB4)
 ![SQLite](https://img.shields.io/badge/stockage-SQLite-003B57)
 ![Interface](https://img.shields.io/badge/interface-responsive-278B73)
 ![Licence](https://img.shields.io/badge/licence-MIT-green)
 
-![capture](image.png)
+![Capture d’écran d’Arbor](image.png)
 
 </div>
 
@@ -19,49 +19,49 @@
 
 - [Présentation](#présentation)
 - [Fonctionnalités](#fonctionnalités)
-- [Stack et architecture](#stack-et-architecture)
+- [Technologies et architecture](#technologies-et-architecture)
 - [Démarrage rapide](#démarrage-rapide)
 - [Utilisation](#utilisation)
 - [Stockage des données](#stockage-des-données)
 - [Structure du dépôt](#structure-du-dépôt)
-- [Serveur Apache](#serveur-apache)
-- [Licence](#licence)
+- [Apache](#apache)
+- [Auteur et licence](#auteur-et-licence)
+- [Mention](#avertissement-relatif-a-lusage-de-lia)
 
 ## Présentation
 
-Arbor représente les idées sous forme d’arbres. Un tableau contient une racine et des branches imbriquées à toute profondeur. Chaque branche peut avoir un nom et une durée estimée. Les tableaux et les préférences d’apparence sont sauvegardés dans une base SQLite locale.
+Arbor est une application PHP qui permet de structurer des idées sous forme de branches imbriquées. Elle prend en charge plusieurs tableaux et enregistre leur contenu dans une base SQLite. Elle peut être lancée sur la machine locale ou déployée sur un serveur PHP. Les données restent sur la machine qui héberge l’application et ne sont pas synchronisées entre appareils.
 
 ## Fonctionnalités
 
-- Créer plusieurs tableaux, leur donner un titre et passer de l’un à l’autre depuis la barre latérale.
-- Renommer séparément le titre du tableau, sa racine et chaque branche.
-- Ajouter une sous-branche à n’importe quel niveau ou supprimer une branche avec ses descendants.
-- Adapter la largeur d’une branche à son texte jusqu’à la limite définie dans le code ; le texte long passe sur plusieurs lignes et la hauteur suit le contenu.
-- Ajouter une durée à une branche, par exemple `5h30`.
-- Choisir un thème clair, sombre, vintage ou personnalisé. Le thème personnalisé permet de choisir le fond et la couleur des bordures.
-- Partager les mêmes préférences d’apparence entre tous les tableaux.
-- Zoomer et dézoomer avec les boutons ou les raccourcis clavier.
-- Faire défiler le tableau quand il dépasse la zone visible.
+- Créer des tableaux, les renommer et passer de l’un à l’autre.
+- Ajouter des branches et des sous-branches, modifier leur texte et supprimer une branche avec ses descendants.
+- Déplacer une branche sous une autre branche par Drag & Drop avec une souris.
+- Associer une durée indicative à une branche.
+- Choisir un thème clair, sombre, vintage ou personnalisé : les préférences d’apparence sont communes aux tableaux.
+- Personnaliser le fond et les bordures dans le thème personnalisé.
+- Zoomer avec les boutons ou les raccourcis `Ctrl`/`Cmd` + `+` et `Ctrl`/`Cmd` + `-`, puis revenir à 100 % avec **Ajuster**.
 - Enregistrer automatiquement les changements dans SQLite.
-- Adapter la mise en page aux écrans d’ordinateur, de tablette et de téléphone.
+- Utiliser une interface responsive sur ordinateur, tablette et téléphone.
 
-## Stack et architecture
+## Technologies et architecture
 
-| Partie | Technologies utilisées |
+| Partie | Technologies |
 | --- | --- |
 | Serveur et routage | PHP 8.1 ou plus récent, sans framework |
-| Accès à la base | PDO et extension PDO SQLite |
-| Stockage | SQLite |
-| Interface | HTML, CSS et JavaScript natifs, sans framework JavaScript |
-| Polices | Google Fonts, chargées depuis le navigateur |
-| Serveur de développement | Serveur web intégré de PHP |
-| Serveur de production possible | Apache avec `mod_rewrite` et `mod_ssl` si HTTPS est utilisé |
+| Base de données | SQLite avec PDO et `pdo_sqlite` |
+| Interface | HTML, CSS et JavaScript natifs |
+| Polices | Google Fonts (DM Sans et Manrope), avec polices de repli si elles ne sont pas accessibles |
+| Serveur local | Serveur web intégré de PHP |
+| Serveur Apache | `.htaccess` fourni, à vérifier et adapter à l’hébergement |
 
-Le projet suit une organisation MVC légère : le contrôleur de page prépare la vue, le contrôleur d’arbres expose les actions JSON, et le modèle gère les tableaux et les requêtes PDO. Le routage est assuré par `index.php` à partir du paramètre `route`.
+Le point d’entrée `index.php` route les requêtes vers les contrôleurs. `PageController` prépare les données initiales de la vue. `TreeController` traite les opérations JSON. `TreeModel` gère les tableaux et les réglages avec des requêtes PDO préparées. `Database` initialise le schéma SQLite et applique les migrations présentes dans le code.
 
-Les requêtes SQL utilisant des valeurs variables sont préparées avec `PDO::prepare()` et exécutées avec `PDOStatement::execute()`. Les scripts CSS et JavaScript ne nécessitent aucune installation de paquets.
+Les scripts front-end ne nécessitent ni gestionnaire de paquets ni étape de compilation.
 
 ### Routes JSON
+
+Les routes sont servies par `index.php` avec le paramètre `route` :
 
 | Méthode | URL | Action |
 | --- | --- | --- |
@@ -75,76 +75,81 @@ Les requêtes SQL utilisant des valeurs variables sont préparées avec `PDO::pr
 
 ### Prérequis
 
-- PHP 8.1 ou plus récent.
-- Les extensions `PDO` et `pdo_sqlite` activées.
+- PHP 8.1 ou plus récent, avec les extensions `PDO` et `pdo_sqlite` activées.
 - Un navigateur récent.
-- Un accès Internet pour charger les polices Google Fonts ; l’application reste utilisable sans ces polices.
+- Un accès Internet pour charger les polices Google Fonts ; l’application reste utilisable sans elles.
 
 ### Lancer en local
 
-Depuis la racine du dépôt, lancez le serveur PHP intégré :
+Le point d’entrée de l’application se trouve dans le sous-dossier `Arbor SQLite`. Depuis la racine du dépôt, lancez le serveur PHP en précisant ce dossier comme racine web :
 
 ```sh
-php -S 127.0.0.1:8000
+php -S 127.0.0.1:8000 -t "Arbor SQLite"
 ```
 
-Ouvrez <http://127.0.0.1:8000>. PHP doit pouvoir écrire dans `storage/`. La base et ses tables sont préparées au premier accès ; si aucun tableau n’existe, Arbor crée un tableau d’exemple.
+Ouvrez <http://127.0.0.1:8000>. PHP doit pouvoir écrire dans `Arbor SQLite/storage/`. La base et les tables sont initialisées lors du premier accès ; si la base ne contient aucun tableau, un tableau d’exemple est créé.
 
 ## Utilisation
 
-Cliquez sur **Nouveau tableau** pour créer un tableau vide. Le champ en haut de page modifie son titre. Ce titre est distinct du nom affiché dans la racine de l’arbre.
+**Nouveau tableau** crée un tableau vide. Le champ de titre en haut de page modifie son nom. La racine de l’arbre sert de parent aux branches et n’est pas affichée comme une carte dans l’interface.
 
-Cliquez sur **Ajouter une branche** pour ajouter une branche sous la racine. Le bouton `＋` d’une branche ajoute une sous-branche. Pour modifier un nom, utilisez le bouton crayon ou double-cliquez sur le texte. La touche `Entrée` ajoute une nouvelle ligne ; `Ctrl`+`Entrée` ou `⌘`+`Entrée` termine la modification. Les branches s’agrandissent avec leur contenu et rétrécissent lorsque le texte diminue. Le bouton `×` supprime une branche et tous ses descendants.
+**Ajouter une branche** ajoute une branche sous la racine. Le bouton `＋` d’une branche ajoute une sous-branche. Modifiez le texte avec le bouton crayon ou en double-cliquant sur la branche. Dans l’éditeur, `Entrée` ajoute une nouvelle ligne et `Ctrl`+`Entrée` ou `Cmd`+`Entrée` termine la modification. Faites glisser le numéro d’une branche vers une zone de dépôt pour la déplacer sous une autre branche. Le bouton `×` supprime la branche et tous ses descendants.
 
-Le bouton `◷` ouvre le champ de durée estimée. Saisissez une valeur comme `5h30`, puis validez.
+Le bouton `◷` ouvre le champ de durée indicative. Saisissez une valeur telle que `5h30`, puis validez.
 
-Le panneau **Paramètres** permet de choisir un thème pour toute l’application. Les couleurs personnalisées sont également partagées entre les tableaux. Les boutons `−` et `＋` changent le zoom ; le bouton **Ajuster** remet l’échelle à 100 %. Les barres de défilement apparaissent lorsque le contenu de l’arbre dépasse la zone disponible.
+Le panneau **Paramètres** permet de choisir l’apparence commune à tous les tableaux. Les couleurs personnalisées s’appliquent au thème personnalisé. Le zoom est réglable entre 50 % et 170 % ; **Ajuster** remet l’échelle à 100 % et la zone de défilement au début.
 
-Les modifications sont enregistrées automatiquement. La barre latérale permet de sélectionner un tableau existant.
+Les modifications du contenu et de l’apparence sont enregistrées automatiquement. La barre latérale permet d’ouvrir un tableau existant.
 
 ## Stockage des données
 
-Les données sont conservées dans `storage/trees.sqlite` :
+La base SQLite se trouve dans `Arbor SQLite/storage/trees.sqlite`.
 
-- `trees` contient les titres, le contenu JSON des arbres, les dates de modification et un champ `settings_json` conservé pour compatibilité avec l’ancien stockage par tableau.
-- `app_settings` contient l’identifiant du tableau actuellement sélectionné (`current_tree_id`) et les préférences visuelles communes (`global_appearance`).
-- À la première initialisation des préférences globales, le thème du tableau actuellement sélectionné est repris s’il existe. La migration de l’ancien format de tableau unique conserve son arbre.
+- `trees` stocke les titres, le contenu JSON des arbres, les dates de modification et `settings_json`, champ conservé pour compatibilité avec l’ancien stockage par tableau.
+- `app_settings` stocke l’identifiant du tableau sélectionné (`current_tree_id`) et les préférences d’apparence communes (`global_appearance`).
+- Lors de la première initialisation des préférences globales, le code reprend les réglages visuels du tableau sélectionné s’ils sont disponibles. Le code inclut aussi une migration de l’ancien schéma à tableau unique.
 
-La base est locale à la machine qui exécute PHP. Elle n’est pas synchronisée avec d’autres appareils.
+La base est locale à la machine qui exécute PHP. Elle n’est pas synchronisée avec les autres appareils.
 
 ## Structure du dépôt
 
 ```text
 .
-├── app/
-│   ├── Controllers/
-│   │   ├── PageController.php       # Prépare les données et charge la vue
-│   │   └── TreeController.php       # Réponses JSON pour les tableaux et l’apparence
-│   ├── Core/
-│   │   └── Database.php             # Connexion PDO, schéma et migrations SQLite
-│   ├── Models/
-│   │   └── TreeModel.php            # Lecture et écriture des tableaux et réglages
-│   └── Views/
-│       └── tree.php                 # Document HTML et structure de l’interface
-├── assets/
-│   ├── css/
-│   │   └── app.css                  # Thèmes, composants et règles responsive
-│   └── js/
-│       └── app.js                   # Arbre interactif, zoom et appels JSON
-├── storage/
-│   └── trees.sqlite                 # Base de données créée ou initialisée au lancement
-├── .htaccess                       # Règles destinées à Apache
-├── index.php                       # Point d’entrée et routage
-├── LICENSE                         # Licence MIT
+├── Arbor SQLite/
+│   ├── app/
+│   │   ├── Controllers/
+│   │   │   ├── PageController.php   # Prépare les données de la page
+│   │   │   └── TreeController.php   # Routes JSON
+│   │   ├── Core/
+│   │   │   └── Database.php         # Connexion, schéma et migrations SQLite
+│   │   ├── Models/
+│   │   │   └── TreeModel.php        # Lecture et écriture des tableaux et réglages
+│   │   └── Views/
+│   │       └── tree.php             # Document HTML de l’interface
+│   ├── assets/
+│   │   ├── css/app.css              # Styles, thèmes et règles responsive
+│   │   └── js/app.js                # Interactions, rendu, zoom et appels JSON
+│   ├── public/                      # Icônes de l’application
+│   ├── storage/trees.sqlite         # Base SQLite
+│   ├── .htaccess                    # Règles destinées à Apache
+│   └── index.php                    # Point d’entrée et routage
+├── image.png                        # Capture d’écran du README
+├── LICENSE                          # Licence MIT
 └── README.md
 ```
 
-## Serveur Apache
+## Apache
 
-Le fichier `.htaccess` contient des règles de réécriture, un filtre de certaines chaînes dans la query string et une redirection vers HTTPS. Il est destiné à Apache ; le serveur PHP intégré ignore ce fichier. Vérifiez et adaptez ces règles à l’hébergement choisi.
+Le fichier `Arbor SQLite/.htaccess` contient une redirection HTTP vers HTTPS, des règles de réécriture et des conditions portant sur certaines chaînes de la query string. Il s’applique uniquement si Apache et `mod_rewrite` sont configurés pour lire les fichiers `.htaccess`. Vérifiez ces règles dans le contexte réel de l’hébergement.
 
-Avant toute publication, configurez le serveur pour que `storage/trees.sqlite` ne soit pas accessible en téléchargement HTTP. Cette protection doit être vérifiée dans la configuration réelle de l’hébergement.
+La base SQLite se trouve sous le répertoire de l’application. En cas de déploiement, configurez le serveur pour empêcher son téléchargement HTTP et vérifiez que le processus PHP peut écrire dans `storage/`.
 
-## Licence
+## Auteur et licence
+
+**RIBOTE--MORAL Noa** : [Portfolio](https://noaribote.fr) · [LinkedIn](https://www.linkedin.com/in/ribote-noa)
 
 Arbor est distribué sous licence MIT. Consultez le fichier [LICENSE](LICENSE) pour le texte complet et l’attribution.
+
+## Avertissement relatif à l'usage de l'IA
+
+L’auteur a utilisé des outils d’intelligence artificielle générative comme aide au développement, notamment pour certaines tâches complexes ou répétitives. Il a examiné et vérifié les contenus générés avant leur intégration au projet et demeure responsable du code et des choix de conception.
