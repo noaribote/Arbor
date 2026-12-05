@@ -8,6 +8,8 @@ let saveTimer;
 let appearanceSaveTimer;
 let toastTimer;
 let dialogResolver;
+let panState = null;
+let dragNodeId = null;
 
 const canvasRegion = document.querySelector('.canvas-region');
 const canvas = document.querySelector('#canvas');
@@ -110,7 +112,7 @@ function createNodeGroup(node, path, isRoot = false) {
         : '<button class="node-action delete-node" title="Supprimer" aria-label="Supprimer">×</button>';
 
     card.innerHTML = `
-        <span class="node-number">${path}</span>
+        <span class="node-number" title="Maintenir et déplacer cette branche" draggable="false">${path}</span>
         <textarea class="node-text" aria-label="Texte de la branche"
                   rows="1" readonly>${escapeHtml(node.text)}</textarea>
         ${hours}
@@ -125,6 +127,14 @@ function createNodeGroup(node, path, isRoot = false) {
         </span>`;
 
     group.append(card);
+
+    if (!isRoot) {
+        const dropZone = document.createElement('div');
+        dropZone.className = 'branch-drop-zone';
+        dropZone.dataset.parentId = node.id;
+        dropZone.setAttribute('aria-label', `Ajouter une sous-branche à ${path}`);
+        group.append(dropZone);
+    }
 
     if (node.children.length > 0) {
         const children = document.createElement('div');
@@ -222,6 +232,26 @@ function findParent(node, wantedId) {
     }
 
     return null;
+}
+
+function moveBranch(sourceId, targetParentId) {
+    if (sourceId === targetParentId) return false;
+    const sourceParent = findParent(currentTree.root, sourceId);
+    const targetParent = findNode(currentTree.root, targetParentId);
+    const source = findNode(currentTree.root, sourceId);
+    if (!sourceParent || !targetParent || !source) return false;
+    let cursor = targetParent;
+    while (cursor) {
+        if (cursor.id === sourceId) return false;
+        cursor = findParent(currentTree.root, cursor.id);
+    }
+    sourceParent.children = sourceParent.children.filter(child => child.id !== sourceId);
+    targetParent.children.push(source);
+    selectedNodeId = sourceId;
+    renderTree();
+    saveTree();
+    showToast('Branche déplacée');
+    return true;
 }
 
 function updateSaveStatus(status, className = '') {
@@ -435,6 +465,13 @@ function applySettings(settings) {
     if (globalAppearance.customBg) {
         document.documentElement.style.setProperty('--custom-bg', globalAppearance.customBg);
         document.querySelector('#custom-bg').value = globalAppearance.customBg;
+        const hex = globalAppearance.customBg.slice(1);
+        const luminance = [0, 2, 4].reduce((sum, offset) => {
+            const channel = parseInt(hex.slice(offset, offset + 2), 16) / 255;
+            const linear = channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+            return sum + linear * [0.2126, 0.7152, 0.0722][offset / 2];
+        }, 0);
+        document.documentElement.style.setProperty('--custom-text', luminance < 0.38 ? '#f3f7f5' : '#1c332d');
     }
 
     if (globalAppearance.customBorder) {
@@ -478,6 +515,59 @@ treeLayer.addEventListener('click', event => {
         card.classList.add('selected');
     }
 });
+
+treeLayer.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'mouse') return;
+    const number = event.target.closest('.node-number');
+    if (!number || event.button !== 0 || number.closest('.root-node')) return;
+    const card = number.closest('.tree-node');
+    dragNodeId = card.dataset.node;
+    card.classList.add('branch-dragging');
+    number.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
+});
+
+treeLayer.addEventListener('pointermove', event => {
+    if (!dragNodeId || event.pointerType !== 'mouse') return;
+    const zone = document.elementFromPoint(event.clientX, event.clientY)?.closest('.branch-drop-zone');
+    document.querySelectorAll('.branch-drop-zone.active').forEach(item => item.classList.remove('active'));
+    if (zone && zone.dataset.parentId !== dragNodeId) zone.classList.add('active');
+});
+
+function finishBranchDrag(event) {
+    if (!dragNodeId || event.pointerType !== 'mouse') return;
+    const sourceId = dragNodeId;
+    const zone = document.elementFromPoint(event.clientX, event.clientY)?.closest('.branch-drop-zone');
+    dragNodeId = null;
+    document.querySelectorAll('.branch-dragging').forEach(card => card.classList.remove('branch-dragging'));
+    document.querySelectorAll('.branch-drop-zone.active').forEach(item => item.classList.remove('active'));
+    if (zone) moveBranch(sourceId, zone.dataset.parentId);
+}
+
+treeLayer.addEventListener('pointerup', finishBranchDrag);
+treeLayer.addEventListener('pointercancel', finishBranchDrag);
+
+canvasRegion.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    if (event.target.closest('.tree-node, .branch-drop-zone, button, input, textarea')) return;
+    panState = { x: event.clientX, y: event.clientY, left: canvasRegion.scrollLeft, top: canvasRegion.scrollTop };
+    canvasRegion.classList.add('panning');
+    canvasRegion.setPointerCapture(event.pointerId);
+});
+
+canvasRegion.addEventListener('pointermove', event => {
+    if (!panState || event.pointerType !== 'mouse') return;
+    canvasRegion.scrollLeft = panState.left - (event.clientX - panState.x);
+    canvasRegion.scrollTop = panState.top - (event.clientY - panState.y);
+});
+
+function finishPan() {
+    panState = null;
+    canvasRegion.classList.remove('panning');
+}
+
+canvasRegion.addEventListener('pointerup', finishPan);
+canvasRegion.addEventListener('pointercancel', finishPan);
 
 treeLayer.addEventListener('dblclick', event => {
     editText(event.target.closest('.node-text'));
