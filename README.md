@@ -6,6 +6,7 @@
 
 ![PHP](https://img.shields.io/badge/PHP-8.1%2B-777BB4)
 ![SQLite](https://img.shields.io/badge/stockage-SQLite-003B57)
+![PostgreSQL](https://img.shields.io/badge/stockage-PostgreSQL-4169E1)
 ![Interface](https://img.shields.io/badge/interface-responsive-278B73)
 ![Licence](https://img.shields.io/badge/licence-MIT-green)
 
@@ -30,7 +31,7 @@
 
 ## Présentation
 
-Arbor est une application PHP qui permet de structurer des idées sous forme de branches imbriquées. Elle prend en charge plusieurs tableaux et enregistre leur contenu dans une base SQLite. Elle peut être lancée sur la machine locale ou déployée sur un serveur PHP. Les données restent sur la machine qui héberge l’application et ne sont pas synchronisées entre appareils.
+Arbor est une application PHP qui permet de structurer des idées sous forme de branches imbriquées. Choisissez **SQLite** pour enregistrer vos tableaux dans un fichier local ou **PostgreSQL** pour utiliser un serveur de base de données local ou distant.
 
 ## Fonctionnalités
 
@@ -41,7 +42,7 @@ Arbor est une application PHP qui permet de structurer des idées sous forme de 
 - Choisir un thème clair, sombre, vintage ou personnalisé : les préférences d’apparence sont communes aux tableaux.
 - Personnaliser le fond et les bordures dans le thème personnalisé.
 - Zoomer avec les boutons ou les raccourcis `Ctrl`/`Cmd` + `+` et `Ctrl`/`Cmd` + `-`, puis revenir à 100 % avec **Ajuster**.
-- Enregistrer automatiquement les changements dans SQLite.
+- Enregistrer automatiquement les changements dans la base choisie.
 - Utiliser une interface responsive sur ordinateur, tablette et téléphone.
 
 ## Technologies et architecture
@@ -49,13 +50,13 @@ Arbor est une application PHP qui permet de structurer des idées sous forme de 
 | Partie | Technologies |
 | --- | --- |
 | Serveur et routage | PHP 8.1 ou plus récent, sans framework |
-| Base de données | SQLite avec PDO et `pdo_sqlite` |
+| Base de données | PDO avec `pdo_sqlite` ou `pdo_pgsql` |
 | Interface | HTML, CSS et JavaScript natifs |
 | Polices | Google Fonts (DM Sans et Manrope), avec polices de repli si elles ne sont pas accessibles |
 | Serveur local | Serveur web intégré de PHP |
 | Serveur Apache | `.htaccess` fourni, à vérifier et adapter à l’hébergement |
 
-Le point d’entrée `index.php` route les requêtes vers les contrôleurs. `PageController` prépare les données initiales de la vue. `TreeController` traite les opérations JSON. `TreeModel` gère les tableaux et les réglages avec des requêtes PDO préparées. `Database` initialise le schéma SQLite et applique les migrations présentes dans le code.
+Le point d’entrée `index.php` route les requêtes vers les contrôleurs. `PageController` prépare les données initiales de la vue. `TreeController` traite les opérations JSON. `TreeModel` gère les tableaux et les réglages avec des requêtes PDO préparées. `Database` initialise le schéma de la version choisie et applique les migrations présentes dans le code.
 
 Les scripts front-end ne nécessitent ni gestionnaire de paquets ni étape de compilation.
 
@@ -75,11 +76,11 @@ Les routes sont servies par `index.php` avec le paramètre `route` :
 
 ### Prérequis
 
-- PHP 8.1 ou plus récent, avec les extensions `PDO` et `pdo_sqlite` activées.
+- PHP 8.1 ou plus récent, avec `PDO` et le pilote de la version choisie (`pdo_sqlite` ou `pdo_pgsql`).
 - Un navigateur récent.
 - Un accès Internet pour charger les polices Google Fonts ; l’application reste utilisable sans elles.
 
-### Lancer en local
+### Option 1 — SQLite
 
 Le point d’entrée de l’application se trouve dans le sous-dossier `Arbor SQLite`. Depuis la racine du dépôt, lancez le serveur PHP en précisant ce dossier comme racine web :
 
@@ -88,6 +89,36 @@ php -S 127.0.0.1:8000 -t "Arbor SQLite"
 ```
 
 Ouvrez <http://127.0.0.1:8000>. PHP doit pouvoir écrire dans `Arbor SQLite/storage/`. La base et les tables sont initialisées lors du premier accès ; si la base ne contient aucun tableau, un tableau d’exemple est créé.
+
+### Option 2 — PostgreSQL
+
+1. Démarrez PostgreSQL et créez une base vide dédiée à Arbor. Le compte utilisé doit pouvoir se connecter, utiliser le schéma cible, y créer des tables et lire et modifier les données.
+2. Activez `pdo_pgsql` dans le PHP qui sert Arbor. Sous XAMPP, décommentez `extension=pdo_pgsql` dans `php.ini`, puis redémarrez Apache.
+3. Dans `Arbor PostgreSQL/app/Core/`, copiez [database.example.php](Arbor%20PostgreSQL/app/Core/database.example.php) vers `database.local.php` si ce dernier est absent. Adaptez les valeurs à votre serveur.
+
+```php
+<?php
+return [
+    'DB_CONNECTION' => 'pgsql',
+    'DB_HOST' => '127.0.0.1',
+    'DB_PORT' => '5432',
+    'DB_DATABASE' => 'arbor',
+    'DB_USERNAME' => 'arbor',
+    'DB_PASSWORD' => 'à_remplacer',
+];
+```
+
+Vous pouvez aussi définir ces six variables dans l’environnement de PHP. Elles ont priorité sur le fichier local, même si leur valeur est vide. Gardez `database.local.php` hors du dépôt.
+
+Depuis la racine du dépôt, lancez le serveur de développement PHP avec la commande suivante.
+
+```sh
+php -S 127.0.0.1:8000 -t "Arbor PostgreSQL"
+```
+
+Ouvrez <http://127.0.0.1:8000>. À la première connexion à une base vide, Arbor crée les tables `trees` et `app_settings`, un tableau d’exemple et les réglages globaux. Aucun import SQL n’est nécessaire. Chaque nouveau tableau correspond à une ligne dans `trees`.
+
+Pour vérifier l’enregistrement, créez un tableau, ajoutez une branche et rechargez la page après la sauvegarde. En cas de **connexion refusée**, vérifiez que PostgreSQL écoute sur l’hôte et le port configurés. Remplacez `5432` par le port réel de votre serveur si nécessaire.
 
 ## Utilisation
 
@@ -107,40 +138,43 @@ La base SQLite se trouve dans `Arbor SQLite/storage/trees.sqlite`.
 
 - `trees` stocke les titres, le contenu JSON des arbres, les dates de modification et `settings_json`, champ conservé pour compatibilité avec l’ancien stockage par tableau.
 - `app_settings` stocke l’identifiant du tableau sélectionné (`current_tree_id`) et les préférences d’apparence communes (`global_appearance`).
-- Lors de la première initialisation des préférences globales, le code reprend les réglages visuels du tableau sélectionné s’ils sont disponibles. Le code inclut aussi une migration de l’ancien schéma à tableau unique.
+- Lors de la première initialisation des préférences globales, le code reprend les réglages visuels du tableau sélectionné s’ils sont disponibles. La version SQLite inclut aussi une migration de l’ancien schéma à tableau unique.
 
-La base est locale à la machine qui exécute PHP. Elle n’est pas synchronisée avec les autres appareils.
+Avec PostgreSQL, les données résident dans la base indiquée par `DB_DATABASE`. Le passage de SQLite à PostgreSQL ne transfère pas automatiquement les tableaux existants.
 
 ## Structure du dépôt
 
 ```text
 .
+├── Arbor PostgreSQL/                  # Même organisation que Arbor SQLite/, sans storage/
+│   ├── app/Core/Database.php          # Connexion et initialisation PostgreSQL
+│   └── app/Core/database.example.php  # Modèle de configuration
 ├── Arbor SQLite/
 │   ├── app/
 │   │   ├── Controllers/
-│   │   │   ├── PageController.php   # Prépare les données de la page
-│   │   │   └── TreeController.php   # Routes JSON
+│   │   │   ├── PageController.php     # Prépare les données de la page
+│   │   │   └── TreeController.php     # Routes JSON
 │   │   ├── Core/
-│   │   │   └── Database.php         # Connexion, schéma et migrations SQLite
+│   │   │   └── Database.php           # Connexion, schéma et migrations SQLite
 │   │   ├── Models/
-│   │   │   └── TreeModel.php        # Lecture et écriture des tableaux et réglages
+│   │   │   └── TreeModel.php          # Lecture et écriture des tableaux et réglages
 │   │   └── Views/
-│   │       └── tree.php             # Document HTML de l’interface
+│   │       └── tree.php               # Document HTML de l’interface
 │   ├── assets/
-│   │   ├── css/app.css              # Styles, thèmes et règles responsive
-│   │   └── js/app.js                # Interactions, rendu, zoom et appels JSON
-│   ├── public/                      # Icônes de l’application
-│   ├── storage/trees.sqlite         # Base SQLite
-│   ├── .htaccess                    # Règles destinées à Apache
-│   └── index.php                    # Point d’entrée et routage
-├── image.png                        # Capture d’écran du README
-├── LICENSE                          # Licence MIT
+│   │   ├── css/app.css                # Styles, thèmes et règles responsive
+│   │   └── js/app.js                  # Interactions, rendu, zoom et appels JSON
+│   ├── public/                        # Icônes de l’application
+│   ├── storage/trees.sqlite           # Base SQLite
+│   ├── .htaccess                      # Règles destinées à Apache
+│   └── index.php                      # Point d’entrée et routage
+├── image.png                          # Capture d’écran du README
+├── LICENSE                            # Licence MIT
 └── README.md
 ```
 
 ## Apache
 
-Le fichier `Arbor SQLite/.htaccess` contient une redirection HTTP vers HTTPS, des règles de réécriture et des conditions portant sur certaines chaînes de la query string. Il s’applique uniquement si Apache et `mod_rewrite` sont configurés pour lire les fichiers `.htaccess`. Vérifiez ces règles dans le contexte réel de l’hébergement.
+Le fichier `.htaccess` de chaque version contient une redirection HTTP vers HTTPS, des règles de réécriture et des conditions portant sur certaines chaînes de la query string. Il s’applique uniquement si Apache et `mod_rewrite` sont configurés pour lire les fichiers `.htaccess`. Vérifiez ces règles dans le contexte réel de l’hébergement.
 
 La base SQLite se trouve sous le répertoire de l’application. En cas de déploiement, configurez le serveur pour empêcher son téléchargement HTTP et vérifiez que le processus PHP peut écrire dans `storage/`.
 
